@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 
 const STORAGE_KEY = 'lead-tracker-v1'
 
@@ -11,31 +11,26 @@ function load() {
   }
 }
 
-function persist(leads) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(leads))
-}
-
 export function useLeads() {
   const [leads, setLeads] = useState(load)
 
-  const save = useCallback((next) => {
-    setLeads(next)
-    persist(next)
-  }, [])
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(leads))
+  }, [leads])
 
   const addLead = useCallback((fields) => {
     const lead = { ...fields, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
-    save((prev) => [...prev, lead])
+    setLeads((prev) => [...prev, lead])
     return lead
-  }, [save])
+  }, [])
 
   const updateLead = useCallback((id, fields) => {
-    save((prev) => prev.map(l => l.id === id ? { ...l, ...fields } : l))
-  }, [save])
+    setLeads((prev) => prev.map(l => l.id === id ? { ...l, ...fields } : l))
+  }, [])
 
   const deleteLead = useCallback((id) => {
-    save((prev) => prev.filter(l => l.id !== id))
-  }, [save])
+    setLeads((prev) => prev.filter(l => l.id !== id))
+  }, [])
 
   return { leads, addLead, updateLead, deleteLead }
 }
